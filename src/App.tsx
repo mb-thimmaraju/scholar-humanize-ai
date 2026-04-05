@@ -32,7 +32,10 @@ import {
   BarChart3,
   Github,
   Twitter,
-  Linkedin
+  Linkedin,
+  Eye,
+  EyeOff,
+  X
 } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import * as pdfjs from 'pdfjs-dist';
@@ -53,7 +56,8 @@ import {
   setDoc,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  updateProfile
+  updateProfile,
+  sendPasswordResetEmail
 } from './lib/firebase';
 import { humanizeContent, detectAI, checkPlagiarism, HumanizeOptions, AIDetectionResult, PlagiarismResult } from './services/geminiService';
 
@@ -130,16 +134,19 @@ const ArchitectureNode = ({ icon, title, desc, active }: { icon: React.ReactNode
 
 const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setMessage('');
     try {
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
@@ -155,6 +162,23 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setError('Please enter your email address first.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setMessage('Password reset link sent to your email.');
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -162,15 +186,26 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
       <motion.div 
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        className="auth-modal"
+        className="auth-modal relative"
       >
+        <button 
+          onClick={onClose}
+          className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors p-2 rounded-full hover:bg-white/5"
+        >
+          <X size={20} />
+        </button>
+
         <div className="p-8">
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-neon-cyan/10 border border-neon-cyan/30 rounded-2xl flex items-center justify-center text-neon-cyan mx-auto mb-4 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
               <Cpu size={32} />
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight">{isLogin ? 'Access Terminal' : 'Initialize Account'}</h2>
-            <p className="text-slate-500 text-sm mt-1">Connect to the ScholarHumanize network</p>
+            <h2 className="text-2xl font-bold text-white tracking-tight">
+              {isLogin ? 'Sign In' : 'Create Account'}
+            </h2>
+            <p className="text-slate-500 text-sm mt-1">
+              {isLogin ? 'Welcome back to ScholarHumanize' : 'Join the elite research network'}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -179,7 +214,7 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
                 <User className="absolute left-3 top-3 text-slate-500" size={18} />
                 <input 
                   type="text" 
-                  placeholder="Researcher Name" 
+                  placeholder="Full Name" 
                   className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -201,47 +236,71 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
             <div className="relative">
               <Lock className="absolute left-3 top-3 text-slate-500" size={18} />
               <input 
-                type="password" 
-                placeholder="Secure Token" 
-                className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
+                type={showPassword ? "text" : "password"} 
+                placeholder="Password" 
+                className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <button 
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-3 text-slate-500 hover:text-neon-cyan transition-colors"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
-            {error && <p className="text-red-400 text-xs text-center font-mono">{error}</p>}
+            {isLogin && (
+              <div className="flex justify-end">
+                <button 
+                  type="button"
+                  onClick={handleForgotPassword}
+                  className="text-[10px] uppercase tracking-widest font-bold text-slate-500 hover:text-neon-cyan transition-colors"
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            )}
+
+            {error && <p className="text-red-400 text-xs text-center font-mono bg-red-400/10 py-2 rounded-lg border border-red-400/20">{error}</p>}
+            {message && <p className="text-neon-green text-xs text-center font-mono bg-neon-green/10 py-2 rounded-lg border border-neon-green/20">{message}</p>}
 
             <button 
               type="submit" 
               disabled={loading}
               className="w-full py-3 bg-neon-cyan text-tech-black font-bold rounded-xl hover:bg-white transition-all shadow-[0_0_20px_rgba(34,211,238,0.3)] flex items-center justify-center gap-2 uppercase tracking-widest text-xs"
             >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : (isLogin ? 'Authenticate' : 'Initialize')}
+              {loading ? <Loader2 className="animate-spin" size={20} /> : (isLogin ? 'Sign In' : 'Create Account')}
             </button>
           </form>
 
           <div className="mt-8">
             <div className="relative flex items-center justify-center mb-6">
               <div className="border-t border-white/10 w-full"></div>
-              <span className="bg-tech-deep px-4 text-slate-500 text-[10px] uppercase font-bold absolute tracking-widest">Protocol Bypass</span>
+              <span className="bg-tech-deep px-4 text-slate-500 text-[10px] uppercase font-bold absolute tracking-widest">Or continue with</span>
             </div>
             <button 
               onClick={() => { signInWithGoogle(); onClose(); }}
               className="w-full py-3 bg-white/5 border border-white/10 text-white font-bold rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-3 text-xs uppercase tracking-widest"
             >
               <Globe size={18} className="text-neon-cyan" />
-              Google Auth
+              Google Account
             </button>
           </div>
 
           <p className="mt-8 text-center text-xs text-slate-500">
-            {isLogin ? "New Researcher?" : "Existing Protocol?"}
+            {isLogin ? "Don't have an account?" : "Already have an account?"}
             <button 
-              onClick={() => setIsLogin(!isLogin)}
+              onClick={() => {
+                setIsLogin(!isLogin);
+                setError('');
+                setMessage('');
+              }}
               className="ml-2 text-neon-cyan font-bold hover:text-white transition-colors"
             >
-              {isLogin ? 'Register' : 'Login'}
+              {isLogin ? 'Create one' : 'Sign in'}
             </button>
           </p>
         </div>
@@ -306,7 +365,7 @@ const Navbar = ({ user, onAuthClick }: { user: FirebaseUser | null; onAuthClick:
               onClick={onAuthClick}
               className="btn-tech-primary py-2 px-6"
             >
-              Initialize
+              Sign In
             </button>
           )}
         </div>
