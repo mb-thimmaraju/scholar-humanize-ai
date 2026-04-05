@@ -1,3 +1,4 @@
+Live Demo: [https://scholar-humanize-ai.vercel.app](https://scholar-humanize-ai.vercel.app)
 # ScholarHumanize AI - Academic Transformation Protocol
 
 ScholarHumanize AI is a production-grade academic humanization engine designed to transform AI-generated research content into nuanced, undetectable, and plagiarism-free human writing.
