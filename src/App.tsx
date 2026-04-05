@@ -197,37 +197,41 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
 
         <div className="p-8">
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-neon-cyan/10 border border-neon-cyan/30 rounded-2xl flex items-center justify-center text-neon-cyan mx-auto mb-4 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
-              <Cpu size={32} />
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg transition-all duration-500 ${isLogin ? 'bg-neon-cyan/10 border border-neon-cyan/30 text-neon-cyan' : 'bg-neon-green/10 border border-neon-green/30 text-neon-green'}`}>
+              {isLogin ? <Cpu size={32} /> : <User size={32} />}
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight">
-              {isLogin ? 'Sign In' : 'Create Account'}
+            <h2 className={`text-2xl font-bold tracking-tight transition-colors duration-500 ${isLogin ? 'text-white' : 'text-neon-green'}`}>
+              {isLogin ? 'Researcher Login' : 'New Registration'}
             </h2>
             <p className="text-slate-500 text-sm mt-1">
-              {isLogin ? 'Welcome back to ScholarHumanize' : 'Join the elite research network'}
+              {isLogin ? 'Access the ScholarHumanize Terminal' : 'Initialize your research credentials'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {!isLogin && (
-              <div className="relative">
+              <motion.div 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="relative"
+              >
                 <User className="absolute left-3 top-3 text-slate-500" size={18} />
                 <input 
                   type="text" 
                   placeholder="Full Name" 
-                  className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
+                  className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-green outline-none transition-all text-white"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
                 />
-              </div>
+              </motion.div>
             )}
             <div className="relative">
               <Mail className="absolute left-3 top-3 text-slate-500" size={18} />
               <input 
                 type="email" 
                 placeholder="Email Address" 
-                className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
+                className={`w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl outline-none transition-all text-white ${isLogin ? 'focus:border-neon-cyan' : 'focus:border-neon-green'}`}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -238,7 +242,7 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
               <input 
                 type={showPassword ? "text" : "password"} 
                 placeholder="Password" 
-                className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-neon-cyan outline-none transition-all text-white"
+                className={`w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl outline-none transition-all text-white ${isLogin ? 'focus:border-neon-cyan' : 'focus:border-neon-green'}`}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -246,7 +250,7 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
               <button 
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-slate-500 hover:text-neon-cyan transition-colors"
+                className="absolute right-3 top-3 text-slate-500 hover:text-white transition-colors"
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -264,43 +268,61 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
               </div>
             )}
 
-            {error && <p className="text-red-400 text-xs text-center font-mono bg-red-400/10 py-2 rounded-lg border border-red-400/20">{error}</p>}
+            {error && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-red-400 text-xs text-center font-mono bg-red-400/10 py-3 rounded-lg border border-red-400/20 px-4"
+              >
+                <div className="flex items-center gap-2 justify-center mb-1">
+                  <AlertCircle size={14} />
+                  <span className="font-bold uppercase tracking-tighter">Auth Error</span>
+                </div>
+                <p className="mb-2">{error}</p>
+                <div className="pt-2 border-t border-red-400/10 mt-2">
+                  <p className="text-[8px] text-slate-500 uppercase tracking-widest mb-1">Technical Diagnostics</p>
+                  <code className="text-[9px] bg-black/40 px-2 py-1 rounded text-red-300">
+                    {error.includes('invalid-credential') ? 'ERR_INVALID_CREDENTIALS_OR_CONFIG' : 'ERR_AUTH_GENERIC'}
+                  </code>
+                </div>
+              </motion.div>
+            )}
             {message && <p className="text-neon-green text-xs text-center font-mono bg-neon-green/10 py-2 rounded-lg border border-neon-green/20">{message}</p>}
 
             <button 
               type="submit" 
               disabled={loading}
-              className="w-full py-3 bg-neon-cyan text-tech-black font-bold rounded-xl hover:bg-white transition-all shadow-[0_0_20px_rgba(34,211,238,0.3)] flex items-center justify-center gap-2 uppercase tracking-widest text-xs"
+              className={`w-full py-3 font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 uppercase tracking-widest text-xs ${isLogin ? 'bg-neon-cyan text-tech-black hover:bg-white shadow-neon-cyan/20' : 'bg-neon-green text-tech-black hover:bg-white shadow-neon-green/20'}`}
             >
-              {loading ? <Loader2 className="animate-spin" size={20} /> : (isLogin ? 'Sign In' : 'Create Account')}
+              {loading ? <Loader2 className="animate-spin" size={20} /> : (isLogin ? 'Authenticate' : 'Initialize Account')}
             </button>
           </form>
 
           <div className="mt-8">
             <div className="relative flex items-center justify-center mb-6">
               <div className="border-t border-white/10 w-full"></div>
-              <span className="bg-tech-deep px-4 text-slate-500 text-[10px] uppercase font-bold absolute tracking-widest">Or continue with</span>
+              <span className="bg-tech-deep px-4 text-slate-500 text-[10px] uppercase font-bold absolute tracking-widest">Protocol Bypass</span>
             </div>
             <button 
               onClick={() => { signInWithGoogle(); onClose(); }}
               className="w-full py-3 bg-white/5 border border-white/10 text-white font-bold rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-3 text-xs uppercase tracking-widest"
             >
               <Globe size={18} className="text-neon-cyan" />
-              Google Account
+              Google Auth
             </button>
           </div>
 
           <p className="mt-8 text-center text-xs text-slate-500">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}
+            {isLogin ? "New Researcher?" : "Existing Protocol?"}
             <button 
               onClick={() => {
                 setIsLogin(!isLogin);
                 setError('');
                 setMessage('');
               }}
-              className="ml-2 text-neon-cyan font-bold hover:text-white transition-colors"
+              className={`ml-2 font-bold hover:text-white transition-colors ${isLogin ? 'text-neon-cyan' : 'text-neon-green'}`}
             >
-              {isLogin ? 'Create one' : 'Sign in'}
+              {isLogin ? 'Register Now' : 'Login Here'}
             </button>
           </p>
         </div>
@@ -317,6 +339,10 @@ const Navbar = ({ user, onAuthClick }: { user: FirebaseUser | null; onAuthClick:
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const navItems = user 
+    ? ['Dashboard', 'Terminal', 'History', 'Architecture']
+    : ['System', 'Features', 'Architecture', 'Terminal'];
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-500 ${scrolled ? 'bg-tech-black/80 backdrop-blur-xl border-b border-white/10 py-3' : 'bg-transparent py-6'}`}>
@@ -335,11 +361,11 @@ const Navbar = ({ user, onAuthClick }: { user: FirebaseUser | null; onAuthClick:
         </div>
         
         <div className="hidden md:flex items-center gap-8">
-          {['System', 'Features', 'Architecture', 'Terminal'].map((item) => (
+          {navItems.map((item) => (
             <a 
               key={item} 
               href={`#${item.toLowerCase()}`}
-              className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-neon-cyan transition-colors"
+              className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-neon-cyan transition-colors"
             >
               {item}
             </a>
@@ -568,184 +594,236 @@ export default function App() {
       <Navbar user={user} onAuthClick={() => setIsAuthModalOpen(true)} />
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
       
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
-        {/* Live Data Ticker */}
-        <div className="absolute top-24 left-0 right-0 overflow-hidden whitespace-nowrap z-20 pointer-events-none opacity-40">
-          <div className="flex gap-12 animate-marquee">
-            {[...Array(10)].map((_, i) => (
-              <div key={i} className="flex items-center gap-4 text-[10px] font-mono text-neon-cyan">
-                <span className="font-black">LATENCY: 1.2ms</span>
-                <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
-                <span className="font-black">NODE: ASIA_SOUTH_1</span>
-                <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
-                <span className="font-black">THROUGHPUT: 1.4GB/s</span>
-                <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
-                <span className="font-black">UPTIME: 99.99%</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <motion.div 
-          style={{ opacity, scale }}
-          className="relative z-10 max-w-5xl mx-auto px-6 text-center"
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-neon-cyan/10 border border-neon-cyan/20 text-neon-cyan text-[10px] font-black uppercase tracking-[0.3em] mb-8"
-          >
-            <Activity size={14} className="animate-pulse" />
-            Next-Gen Academic Protocol
-          </motion.div>
-          
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-6xl md:text-8xl font-black text-white tracking-tighter leading-none mb-8"
-          >
-            HUMANIZE <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-blue">RESEARCH</span>
-          </motion.h1>
-          
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-12 leading-relaxed"
-          >
-            The world's most advanced AI-to-Human transformation engine. 
-            Engineered for IEEE standards, Google Scholar, and high-impact journals.
-          </motion.p>
-          
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-6"
-          >
-            <a href="#terminal" className="btn-tech-primary">
-              Launch Terminal
-              <ArrowRight size={18} />
-            </a>
-            <a href="#system" className="btn-tech-outline">
-              System Specs
-            </a>
-          </motion.div>
-        </motion.div>
-
-        {/* Background Elements */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-neon-cyan/5 rounded-full blur-[120px] -z-10 animate-pulse-slow"></div>
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
-      </section>
-
-      {/* System Overview Section */}
-      <section id="system" className="py-32 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-            <div>
-              <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Protocol Architecture</h2>
-              <h3 className="text-4xl font-bold text-white mb-8 tracking-tight">Multi-Layered Neural Transformation</h3>
-              <p className="text-slate-400 mb-12 leading-relaxed">
-                Our system utilizes a proprietary 4-layer transformation protocol that re-engineers AI output at the syntactic and semantic levels. We don't just swap words; we restructure the entire logic flow to match human cognitive patterns.
-              </p>
-              
-              <div className="space-y-6">
-                {[
-                  { icon: <Globe size={20} />, title: "Global Plagiarism Scan", desc: "Cross-referencing billions of web pages for originality." },
-                  { icon: <Layers size={20} />, title: "Semantic Restructuring", desc: "Re-mapping logical flow for human-like progression." },
-                  { icon: <Terminal size={20} />, title: "Syntactic Variability", desc: "Injecting burstiness and perplexity into sentence structures." },
-                  { icon: <ShieldCheck size={20} />, title: "Academic Validation", desc: "Ensuring 100% compliance with IEEE and Journal standards." }
-                ].map((item, i) => (
-                  <div key={i} className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-neon-cyan/20 transition-all group">
-                    <div className="w-12 h-12 rounded-xl bg-neon-cyan/10 flex items-center justify-center text-neon-cyan group-hover:scale-110 transition-transform">
-                      {item.icon}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white mb-1">{item.title}</h4>
-                      <p className="text-xs text-slate-500">{item.desc}</p>
-                    </div>
+      {!user ? (
+        <>
+          {/* Hero Section */}
+          <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+            {/* Live Data Ticker */}
+            <div className="absolute top-24 left-0 right-0 overflow-hidden whitespace-nowrap z-20 pointer-events-none opacity-40">
+              <div className="flex gap-12 animate-marquee">
+                {[...Array(10)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-4 text-[10px] font-mono text-neon-cyan">
+                    <span className="font-black">LATENCY: 1.2ms</span>
+                    <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
+                    <span className="font-black">NODE: ASIA_SOUTH_1</span>
+                    <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
+                    <span className="font-black">THROUGHPUT: 1.4GB/s</span>
+                    <span className="w-1 h-1 rounded-full bg-neon-cyan"></span>
+                    <span className="font-black">UPTIME: 99.99%</span>
                   </div>
                 ))}
               </div>
             </div>
-            
-            <div className="relative">
-              <div className="glass-panel p-8 aspect-square flex items-center justify-center relative overflow-hidden group">
-                <div className="absolute inset-0 bg-tech-grid opacity-20"></div>
-                <div className="relative z-10 w-full h-full border border-white/10 rounded-xl flex items-center justify-center">
-                  <motion.div 
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                    className="w-64 h-64 border-2 border-dashed border-neon-cyan/30 rounded-full flex items-center justify-center"
-                  >
-                    <div className="w-48 h-48 border-2 border-dashed border-neon-blue/30 rounded-full flex items-center justify-center">
-                      <div className="w-32 h-32 bg-neon-cyan/20 rounded-full blur-2xl animate-pulse"></div>
+
+            <motion.div 
+              style={{ opacity, scale }}
+              className="relative z-10 max-w-5xl mx-auto px-6 text-center"
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-neon-cyan/10 border border-neon-cyan/20 text-neon-cyan text-[10px] font-black uppercase tracking-[0.3em] mb-8"
+              >
+                <Activity size={14} className="animate-pulse" />
+                Next-Gen Academic Protocol
+              </motion.div>
+              
+              <motion.h1 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+                className="text-6xl md:text-8xl font-black text-white tracking-tighter leading-none mb-8"
+              >
+                HUMANIZE <br />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-neon-cyan to-neon-blue">RESEARCH</span>
+              </motion.h1>
+              
+              <motion.p 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-12 leading-relaxed"
+              >
+                The world's most advanced AI-to-Human transformation engine. 
+                Engineered for IEEE standards, Google Scholar, and high-impact journals.
+              </motion.p>
+              
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 }}
+                className="flex flex-col sm:flex-row items-center justify-center gap-6"
+              >
+                <button onClick={() => setIsAuthModalOpen(true)} className="btn-tech-primary">
+                  Get Started
+                  <ArrowRight size={18} />
+                </button>
+                <a href="#system" className="btn-tech-outline">
+                  System Specs
+                </a>
+              </motion.div>
+            </motion.div>
+
+            {/* Background Elements */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-neon-cyan/5 rounded-full blur-[120px] -z-10 animate-pulse-slow"></div>
+            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+          </section>
+
+          {/* System Overview Section */}
+          <section id="system" className="py-32 relative overflow-hidden">
+            <div className="max-w-7xl mx-auto px-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                <div>
+                  <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Protocol Architecture</h2>
+                  <h3 className="text-4xl font-bold text-white mb-8 tracking-tight">Multi-Layered Neural Transformation</h3>
+                  <p className="text-slate-400 mb-12 leading-relaxed">
+                    Our system utilizes a proprietary 4-layer transformation protocol that re-engineers AI output at the syntactic and semantic levels. We don't just swap words; we restructure the entire logic flow to match human cognitive patterns.
+                  </p>
+                  
+                  <div className="space-y-6">
+                    {[
+                      { icon: <Globe size={20} />, title: "Global Plagiarism Scan", desc: "Cross-referencing billions of web pages for originality." },
+                      { icon: <Layers size={20} />, title: "Semantic Restructuring", desc: "Re-mapping logical flow for human-like progression." },
+                      { icon: <Terminal size={20} />, title: "Syntactic Variability", desc: "Injecting burstiness and perplexity into sentence structures." },
+                      { icon: <ShieldCheck size={20} />, title: "Academic Validation", desc: "Ensuring 100% compliance with IEEE and Journal standards." }
+                    ].map((item, i) => (
+                      <div key={i} className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-neon-cyan/20 transition-all group">
+                        <div className="w-12 h-12 rounded-xl bg-neon-cyan/10 flex items-center justify-center text-neon-cyan group-hover:scale-110 transition-transform">
+                          {item.icon}
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-white mb-1">{item.title}</h4>
+                          <p className="text-xs text-slate-500">{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="relative">
+                  <div className="glass-panel p-8 aspect-square flex items-center justify-center relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-tech-grid opacity-20"></div>
+                    <div className="relative z-10 w-full h-full border border-white/10 rounded-xl flex items-center justify-center">
+                      <motion.div 
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                        className="w-64 h-64 border-2 border-dashed border-neon-cyan/30 rounded-full flex items-center justify-center"
+                      >
+                        <div className="w-48 h-48 border-2 border-dashed border-neon-blue/30 rounded-full flex items-center justify-center">
+                          <div className="w-32 h-32 bg-neon-cyan/20 rounded-full blur-2xl animate-pulse"></div>
+                        </div>
+                      </motion.div>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Cpu size={64} className="text-neon-cyan drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]" />
+                      </div>
                     </div>
-                  </motion.div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Cpu size={64} className="text-neon-cyan drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]" />
+                  </div>
+                  {/* Floating Data Points */}
+                  <div className="absolute -top-4 -right-4 glass-panel p-4 neon-glow-cyan animate-bounce">
+                    <Activity size={20} className="text-neon-cyan" />
+                  </div>
+                  <div className="absolute -bottom-4 -left-4 glass-panel p-4 neon-glow-blue animate-pulse">
+                    <Database size={20} className="text-neon-blue" />
                   </div>
                 </div>
               </div>
-              {/* Floating Data Points */}
-              <div className="absolute -top-4 -right-4 glass-panel p-4 neon-glow-cyan animate-bounce">
-                <Activity size={20} className="text-neon-cyan" />
+            </div>
+          </section>
+
+          {/* Features Grid */}
+          <section id="features" className="py-32 bg-tech-deep/30">
+            <div className="max-w-7xl mx-auto px-6">
+              <div className="text-center mb-20">
+                <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Core Capabilities</h2>
+                <h3 className="text-4xl font-bold text-white tracking-tight">Engineered for Excellence</h3>
               </div>
-              <div className="absolute -bottom-4 -left-4 glass-panel p-4 neon-glow-blue animate-pulse">
-                <Database size={20} className="text-neon-blue" />
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                  { icon: <Globe />, title: "Plagiarism Scan", desc: "Real-time global search to ensure 100% original content." },
+                  { icon: <Zap />, title: "Ultra-Fast", desc: "Sub-second transformation for large research papers." },
+                  { icon: <ShieldCheck />, title: "Undetectable", desc: "Passes all major AI detection systems with 0% score." },
+                  { icon: <Globe />, title: "Global Standards", desc: "Optimized for international academic journals." },
+                  { icon: <Code />, title: "API Access", desc: "Integrate our engine into your research workflow." },
+                  { icon: <Database />, title: "Secure History", desc: "Encrypted storage for all your transformations." },
+                  { icon: <Activity />, title: "Live Metrics", desc: "Real-time analysis of humanization quality." },
+                  { icon: <Cpu />, title: "Neural Engine", desc: "Proprietary LLM fine-tuned for academic prose." },
+                  { icon: <Terminal />, title: "CLI Support", desc: "For power users and automated pipelines." }
+                ].map((feature, i) => (
+                  <motion.div 
+                    key={i}
+                    whileHover={{ y: -10 }}
+                    className="glass-panel p-8 neon-border group"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-neon-cyan group-hover:bg-neon-cyan/10 transition-all mb-6">
+                      {feature.icon}
+                    </div>
+                    <h4 className="text-lg font-bold text-white mb-3">{feature.title}</h4>
+                    <p className="text-sm text-slate-500 leading-relaxed">{feature.desc}</p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </>
+      ) : (
+        <section id="dashboard" className="pt-32 pb-12 relative overflow-hidden">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-12">
+              <div>
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="flex items-center gap-3 mb-2"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30 flex items-center justify-center text-neon-cyan">
+                    <User size={16} />
+                  </div>
+                  <span className="text-[10px] font-black text-neon-cyan uppercase tracking-[0.3em]">Researcher_Session_Active</span>
+                </motion.div>
+                <h2 className="text-4xl font-black text-white tracking-tighter uppercase">Main_Terminal</h2>
+                <p className="text-slate-500 text-sm mt-1">Welcome back, <span className="text-white font-bold">{user.displayName || 'Researcher'}</span>. Neural engine ready for transformation.</p>
+              </div>
+              
+              <div className="flex gap-4">
+                <div className="glass-panel px-6 py-4 neon-border bg-tech-black/50 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-neon-cyan/10 flex items-center justify-center text-neon-cyan">
+                    <History size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Transformations</p>
+                    <p className="text-xl font-black text-white">{history.length}</p>
+                  </div>
+                </div>
+                <div className="glass-panel px-6 py-4 neon-border bg-tech-black/50 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-neon-green/10 flex items-center justify-center text-neon-green">
+                    <ShieldCheck size={20} />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">System_Status</p>
+                    <p className="text-xl font-black text-neon-green">SECURE</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section id="features" className="py-32 bg-tech-deep/30">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-20">
-            <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Core Capabilities</h2>
-            <h3 className="text-4xl font-bold text-white tracking-tight">Engineered for Excellence</h3>
-          </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { icon: <Globe />, title: "Plagiarism Scan", desc: "Real-time global search to ensure 100% original content." },
-              { icon: <Zap />, title: "Ultra-Fast", desc: "Sub-second transformation for large research papers." },
-              { icon: <ShieldCheck />, title: "Undetectable", desc: "Passes all major AI detection systems with 0% score." },
-              { icon: <Globe />, title: "Global Standards", desc: "Optimized for international academic journals." },
-              { icon: <Code />, title: "API Access", desc: "Integrate our engine into your research workflow." },
-              { icon: <Database />, title: "Secure History", desc: "Encrypted storage for all your transformations." },
-              { icon: <Activity />, title: "Live Metrics", desc: "Real-time analysis of humanization quality." },
-              { icon: <Cpu />, title: "Neural Engine", desc: "Proprietary LLM fine-tuned for academic prose." },
-              { icon: <Terminal />, title: "CLI Support", desc: "For power users and automated pipelines." }
-            ].map((feature, i) => (
-              <motion.div 
-                key={i}
-                whileHover={{ y: -10 }}
-                className="glass-panel p-8 neon-border group"
-              >
-                <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-slate-400 group-hover:text-neon-cyan group-hover:bg-neon-cyan/10 transition-all mb-6">
-                  {feature.icon}
-                </div>
-                <h4 className="text-lg font-bold text-white mb-3">{feature.title}</h4>
-                <p className="text-sm text-slate-500 leading-relaxed">{feature.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+          {/* Background Elements for Dashboard */}
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-neon-cyan/5 rounded-full blur-[100px] -z-10"></div>
+          <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-neon-blue/5 rounded-full blur-[100px] -z-10"></div>
+        </section>
+      )}
 
       {/* Terminal / Live Dashboard Section */}
-      <section id="terminal" className="py-32 relative">
+      <section id="terminal" className="py-20 relative">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Live Terminal</h2>
-            <h3 className="text-4xl font-bold text-white tracking-tight">Transformation Dashboard</h3>
-          </div>
+          {!user && (
+            <div className="text-center mb-16">
+              <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Live Terminal</h2>
+              <h3 className="text-4xl font-bold text-white tracking-tight">Transformation Dashboard</h3>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
             <div className="lg:col-span-2">
@@ -1062,6 +1140,76 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* History Section */}
+      {user && (
+        <section id="history" className="py-32 bg-tech-deep/30 relative">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="flex items-center justify-between mb-12">
+              <div>
+                <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Transformation Archive</h2>
+                <h3 className="text-4xl font-bold text-white tracking-tight">Research History</h3>
+              </div>
+              <div className="flex items-center gap-2 text-slate-500 font-mono text-[10px] uppercase tracking-widest">
+                <Database size={14} className="text-neon-blue" />
+                Encrypted_Storage_Active
+              </div>
+            </div>
+
+            {history.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {history.map((item) => (
+                  <motion.div 
+                    key={item.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    className="glass-panel p-6 neon-border group hover:bg-white/5 transition-all"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-neon-cyan/10 flex items-center justify-center text-neon-cyan">
+                          <FileText size={16} />
+                        </div>
+                        <span className="text-[10px] font-black text-white uppercase tracking-widest">Archive_{item.id.slice(0, 5)}</span>
+                      </div>
+                      <span className="text-[9px] font-black text-neon-cyan bg-neon-cyan/10 px-2 py-1 rounded uppercase tracking-widest">
+                        {item.academicLevel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 line-clamp-3 mb-6 font-mono leading-relaxed">
+                      {item.humanizedContent}
+                    </p>
+                    <div className="flex items-center justify-between pt-4 border-t border-white/5">
+                      <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                        <Activity size={12} />
+                        {item.createdAt?.toDate ? new Date(item.createdAt.toDate()).toLocaleDateString() : 'Recent'}
+                      </div>
+                      <button 
+                        onClick={() => {
+                          setInput(item.originalContent);
+                          setOutput(item.humanizedContent);
+                          window.scrollTo({ top: document.getElementById('terminal')?.offsetTop ? document.getElementById('terminal')!.offsetTop - 100 : 0, behavior: 'smooth' });
+                          addLog(`INFO: Historical transformation ${item.id.slice(0, 5)} restored to terminal.`);
+                        }}
+                        className="text-[10px] font-black text-neon-cyan hover:text-white transition-colors uppercase tracking-widest flex items-center gap-2"
+                      >
+                        Restore
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="glass-panel py-20 text-center border-dashed border-white/10">
+                <History size={48} className="text-slate-700 mx-auto mb-4 opacity-20" />
+                <p className="text-sm font-black text-slate-500 uppercase tracking-widest">No Historical Data Found</p>
+                <p className="text-[10px] text-slate-600 mt-2">Your research transformations will appear here once archived.</p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Architecture Section */}
       <section id="architecture" className="py-32 relative overflow-hidden">
