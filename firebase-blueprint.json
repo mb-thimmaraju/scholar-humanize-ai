@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user preferences and basic info.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Transformation": {
+      "title": "Transformation History",
+      "description": "Stores the history of AI-to-Human content transformations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "originalContent": { "type": "string" },
+        "humanizedContent": { "type": "string" },
+        "academicLevel": { "type": "string", "enum": ["Undergraduate", "Graduate", "PhD", "IEEE/Journal"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "originalContent", "humanizedContent"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/transformations/{transformationId}": {
+      "schema": "Transformation",
+      "description": "Transformation history record"
+    }
+  }
+}
