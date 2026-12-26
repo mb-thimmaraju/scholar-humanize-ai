@@ -877,7 +877,7 @@ export default function App() {
                 {[
                   { label: "AI Content Score", val: detectionResult ? `${detectionResult.aiPercentage}%` : '--', icon: <Search />, color: "text-red-400" },
                   { label: "Plagiarism Match", val: plagiarismResult ? `${plagiarismResult.plagiarismPercentage}%` : '--', icon: <Globe />, color: "text-orange-400" },
-                  { label: "Human Probability", val: detectionResult ? `${detectionResult.humanPercentage}%` : (plagiarismResult ? `${plagiarismResult.uniquePercentage}%` : '--'), icon: <ShieldCheck />, color: "text-neon-green" },
+                  { label: "Human-likelihood estimate", val: detectionResult ? `${detectionResult.humanPercentage}%` : '--', icon: <ShieldCheck />, color: "text-neon-green" },
                 ].map((stat, i) => (
                   <div key={i} className="glass-panel p-6 flex items-center justify-between neon-border">
                     <div>
@@ -1064,6 +1064,8 @@ export default function App() {
                       setInput(e.target.value);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
+                      setWritingReview(null);
+                      setOperationError("");
                     }}
                   />
                 )}
