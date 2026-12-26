@@ -432,10 +432,12 @@ export default function App() {
   const [output, setOutput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
-  const [isCheckingPlagiarism, setIsCheckingPlagiarism] = useState(false);\n  const [isCheckingAccuracy, setIsCheckingAccuracy] = useState(false);
+  const [isCheckingPlagiarism, setIsCheckingPlagiarism] = useState(false);
+  const [isCheckingAccuracy, setIsCheckingAccuracy] = useState(false);
   const [isParsingFile, setIsParsingFile] = useState(false);
   const [detectionResult, setDetectionResult] = useState<AIDetectionResult | null>(null);
-  const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);\n  const [accuracyResult, setAccuracyResult] = useState<AccuracyResult | null>(null);
+  const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);
+  const [accuracyResult, setAccuracyResult] = useState<AccuracyResult | null>(null);
   const [operationError, setOperationError] = useState('');
   const [activeTab, setActiveTab] = useState<'detection' | 'plagiarism'>('detection');
   const [history, setHistory] = useState<Transformation[]>([]);
@@ -570,7 +572,8 @@ export default function App() {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
           const strings = content.items.map((item: any) => item.str);
-          fullText += strings.join(' ') + '\n';
+          fullText += strings.join(' ') + '
+';
         }
         text = fullText;
       } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
@@ -581,7 +584,8 @@ export default function App() {
         text = await file.text();
       }
 
-      setInput(text);\n      setAccuracyResult(null);
+      setInput(text);
+      setAccuracyResult(null);
       setDetectionResult(null);
       setPlagiarismResult(null);
         setOperationError("");
@@ -616,7 +620,8 @@ export default function App() {
       const result = await humanizeContent(input, options, (pass, total) => {
         addLog(`NEURAL: Executing Epoch Pass ${pass}/${total}... [Intensity: ${Math.round((pass/total)*100)}%]`);
       });
-      setOutput(result);\n      setAccuracyResult(null);
+      setOutput(result);
+      setAccuracyResult(null);
       addLog("SUCCESS: Text generated.");
       
       if (user) {
@@ -956,7 +961,9 @@ export default function App() {
                   )}
                   <button 
                     onClick={() => {
-                      setInput('');\n                      setOutput('');\n                      setAccuracyResult(null);
+                      setInput('');
+                      setOutput('');
+                      setAccuracyResult(null);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
                       addLog("INFO: Terminal cleared. Ready for new input.");
@@ -1072,7 +1079,8 @@ export default function App() {
                     placeholder="// Paste AI-generated research content here or drag & drop PDF/DOCX..."
                     value={input}
                     onChange={(e) => {
-                      setInput(e.target.value);\n                      setAccuracyResult(null);
+                      setInput(e.target.value);
+                      setAccuracyResult(null);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
                                      setOperationError("");
@@ -1228,7 +1236,8 @@ export default function App() {
                   </div>
                 )}
               </div>
-\n              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-end">
+
+              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-end">
                 <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
                   <AlertCircle size={12} />
                   Review facts and citations before use
