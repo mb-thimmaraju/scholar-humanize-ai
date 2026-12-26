@@ -242,7 +242,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(413).json({ error: `Text is too long. Please limit input to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
   }
 
-  if (action === "accuracy" && (typeof comparisonContent !== "string" || !comparisonContent.trim())) {\n    return res.status(400).json({ error: "Please provide both the original and revised text for an accuracy check." });\n  }\n  if (action === "accuracy" && comparisonContent!.length > MAX_CONTENT_LENGTH) {\n    return res.status(413).json({ error: `Revised text is too long. Please limit it to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });\n  }\n\n  const apiKey = process.env.GEMINI_API_KEY;
+  if (action === "accuracy" && (typeof comparisonContent !== "string" || !comparisonContent.trim())) {
+    return res.status(400).json({ error: "Please provide both the original and revised text for an accuracy check." });
+  }
+  if (action === "accuracy" && comparisonContent!.length > MAX_CONTENT_LENGTH) {
+    return res.status(413).json({ error: `Revised text is too long. Please limit it to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
+  }\n
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.error("GEMINI_API_KEY is not configured for the server function.");
     return res.status(500).json({ error: "The AI service is not configured. Please contact the site administrator." });
@@ -253,7 +259,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     let result: unknown;
     if (action === "humanize") result = await runHumanize(ai, content, options);
     else if (action === "detect") result = await runDetection(ai, content);
-    else if (action === "plagiarism") result = await runPlagiarismCheck(ai, content);\n    else if (action === "accuracy") result = await runAccuracyCheck(ai, content, comparisonContent!);
+    else if (action === "plagiarism") result = await runPlagiarismCheck(ai, content);
+    else if (action === "accuracy") result = await runAccuracyCheck(ai, content, comparisonContent!);
     return res.status(200).json({ result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown AI service error";
