@@ -1295,6 +1295,7 @@ export default function App() {
                         onClick={() => {
                           setInput(item.originalContent);
                           setOutput(item.humanizedContent);
+                          setAccuracyResult(null);
                           window.scrollTo({ top: document.getElementById('terminal')?.offsetTop ? document.getElementById('terminal')!.offsetTop - 100 : 0, behavior: 'smooth' });
                           addLog(`INFO: Historical transformation ${item.id.slice(0, 5)} restored to terminal.`);
                         }}
