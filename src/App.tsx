@@ -59,7 +59,7 @@ import {
   updateProfile,
   sendPasswordResetEmail
 } from './lib/firebase';
-import { humanizeContent, detectAI, checkPlagiarism, HumanizeOptions, AIDetectionResult, PlagiarismResult } from './services/geminiService';
+import { humanizeContent, detectAI, checkPlagiarism, checkAccuracy, HumanizeOptions, AIDetectionResult, PlagiarismResult, AccuracyResult } from './services/geminiService';
 
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
@@ -432,10 +432,10 @@ export default function App() {
   const [output, setOutput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
-  const [isCheckingPlagiarism, setIsCheckingPlagiarism] = useState(false);
+  const [isCheckingPlagiarism, setIsCheckingPlagiarism] = useState(false);\n  const [isCheckingAccuracy, setIsCheckingAccuracy] = useState(false);
   const [isParsingFile, setIsParsingFile] = useState(false);
   const [detectionResult, setDetectionResult] = useState<AIDetectionResult | null>(null);
-  const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);
+  const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);\n  const [accuracyResult, setAccuracyResult] = useState<AccuracyResult | null>(null);
   const [operationError, setOperationError] = useState('');
   const [activeTab, setActiveTab] = useState<'detection' | 'plagiarism'>('detection');
   const [history, setHistory] = useState<Transformation[]>([]);
@@ -532,6 +532,27 @@ export default function App() {
     }
   };
 
+
+  const handleCheckAccuracy = async () => {
+    if (!input.trim() || !output.trim() || isCheckingAccuracy) return;
+    setIsCheckingAccuracy(true);
+    setOperationError('');
+    setAccuracyResult(null);
+    addLog("ACTION: Comparing source and revised text for accuracy...");
+    try {
+      const result = await checkAccuracy(input, output);
+      setAccuracyResult(result);
+      addLog(`SUCCESS: Accuracy review complete. Text-fidelity score: ${result.score}%`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setOperationError(`Accuracy check failed: ${message}`);
+      addLog(`ERROR: Accuracy check failed: ${message}`);
+      console.error("Accuracy check failed:", error);
+    } finally {
+      setIsCheckingAccuracy(false);
+    }
+  };
+
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (!file) return;
@@ -560,7 +581,7 @@ export default function App() {
         text = await file.text();
       }
 
-      setInput(text);
+      setInput(text);\n      setAccuracyResult(null);
       setDetectionResult(null);
       setPlagiarismResult(null);
         setOperationError("");
@@ -595,7 +616,7 @@ export default function App() {
       const result = await humanizeContent(input, options, (pass, total) => {
         addLog(`NEURAL: Executing Epoch Pass ${pass}/${total}... [Intensity: ${Math.round((pass/total)*100)}%]`);
       });
-      setOutput(result);
+      setOutput(result);\n      setAccuracyResult(null);
       addLog("SUCCESS: Text generated.");
       
       if (user) {
@@ -935,7 +956,7 @@ export default function App() {
                   )}
                   <button 
                     onClick={() => {
-                      setInput('');
+                      setInput('');\n                      setOutput('');\n                      setAccuracyResult(null);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
                       addLog("INFO: Terminal cleared. Ready for new input.");
@@ -1051,7 +1072,7 @@ export default function App() {
                     placeholder="// Paste AI-generated research content here or drag & drop PDF/DOCX..."
                     value={input}
                     onChange={(e) => {
-                      setInput(e.target.value);
+                      setInput(e.target.value);\n                      setAccuracyResult(null);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
                                      setOperationError("");
@@ -1160,7 +1181,54 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-end">
+
+              <div className="p-6 border-t border-white/10 bg-white/5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-xs font-black text-white uppercase tracking-widest">Accuracy Check</h4>
+                    <p className="text-[10px] text-slate-500 mt-1">Compare the source with the humanized output. The score reflects text fidelity, not external fact-checking.</p>
+                  </div>
+                  <button
+                    onClick={handleCheckAccuracy}
+                    disabled={!input.trim() || !output.trim() || isCheckingAccuracy}
+                    className="btn-tech-primary py-2 px-5 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {isCheckingAccuracy ? <Loader2 className="animate-spin" size={16} /> : <ShieldCheck size={16} />}
+                    {isCheckingAccuracy ? 'Checking...' : 'Check Accuracy'}
+                  </button>
+                </div>
+                {accuracyResult && (
+                  <div className="glass-panel p-5 border border-neon-cyan/20 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Text Fidelity Score</p>
+                        <p className="text-4xl font-black text-neon-cyan">{accuracyResult.score}<span className="text-lg">%</span></p>
+                      </div>
+                      <div className="text-right text-[10px] text-slate-400 space-y-1">
+                        <p>Meaning preserved: <strong className="text-white">{accuracyResult.meaningPreservationScore}%</strong></p>
+                        <p>Key details retained: <strong className="text-white">{accuracyResult.detailRetentionScore}%</strong></p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{accuracyResult.summary}</p>
+                    {[
+                      { label: 'Omissions', items: accuracyResult.omissions },
+                      { label: 'Unsupported additions', items: accuracyResult.additions },
+                      { label: 'Meaning changes', items: accuracyResult.meaningChanges },
+                    ].map((group) => (
+                      <div key={group.label}>
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">{group.label}</p>
+                        {group.items.length ? (
+                          <ul className="list-disc pl-5 space-y-1 text-[11px] text-slate-300">
+                            {group.items.map((item, index) => <li key={index}>{item}</li>)}
+                          </ul>
+                        ) : <p className="text-[11px] text-neon-green">None identified</p>}
+                      </div>
+                    ))}
+                    <p className="text-[10px] text-slate-500 border-t border-white/10 pt-3">{accuracyResult.note}</p>
+                  </div>
+                )}
+              </div>
+\n              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-end">
                 <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
                   <AlertCircle size={12} />
                   Review facts and citations before use
