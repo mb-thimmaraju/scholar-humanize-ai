@@ -1,8 +1,9 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 type RequestBody = {
-  action?: "humanize" | "detect" | "plagiarism";
+  action?: "humanize" | "detect" | "plagiarism" | "review";
   content?: string;
+  comparisonContent?: string;
   options?: {
     academicLevel?: "Undergraduate" | "Graduate" | "PhD" | "IEEE/Journal";
     tone?: "Formal" | "Analytical" | "Persuasive";
@@ -138,36 +139,50 @@ async function runPlagiarismCheck(ai: GoogleGenAI, content: string) {
         Return plagiarismPercentage, uniquePercentage, and sources containing url, title, snippet, and matchPercentage. Return only valid JSON matching the schema.
       `,
       tools: [{ googleSearch: {} }],
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          plagiarismPercentage: { type: Type.NUMBER },
-          uniquePercentage: { type: Type.NUMBER },
-          sources: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                url: { type: Type.STRING },
-                title: { type: Type.STRING },
-                snippet: { type: Type.STRING },
-                matchPercentage: { type: Type.NUMBER },
-              },
-              required: ["url", "title", "snippet", "matchPercentage"],
-            },
-          },
-        },
-        required: ["plagiarismPercentage", "uniquePercentage", "sources"],
-      },
+      temperature: 0.1,
     },
   });
 
+  const raw = response.text || "";
+  const first = raw.indexOf("{");
+  const last = raw.lastIndexOf("}");
+  const json = first >= 0 && last > first ? raw.slice(first, last + 1) : "";
   return parseModelJson<{
     plagiarismPercentage: number;
     uniquePercentage: number;
     sources: { url: string; title: string; snippet: string; matchPercentage: number }[];
-  }>(response.text, "The plagiarism screening service returned an empty response.");
+  }>(json, "The plagiarism screening service returned an unreadable response.");
+}
+
+ 
+async function runReview(ai: GoogleGenAI, original: string, revised: string) {
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: `ORIGINAL TEXT:\n${original}\n\nREVISED TEXT:\n${revised}`,
+    config: {
+      systemInstruction: "Compare the original and revised academic text. Estimate meaning preservation and writing quality; check whether claims, qualifications, technical terms, and citations were retained. Do not claim to verify external facts or citation validity. Return JSON with meaningPreservationScore (0-100), writingQualityScore (0-100), and issues (array of concise strings). These are AI editorial estimates, not objective accuracy measurements.",
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          meaningPreservationScore: { type: Type.NUMBER },
+          writingQualityScore: { type: Type.NUMBER },
+          issues: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ["meaningPreservationScore", "writingQualityScore", "issues"],
+      },
+      temperature: 0.1,
+    },
+  });
+  const result = parseModelJson<{ meaningPreservationScore: number; writingQualityScore: number; issues: string[] }>(
+    response.text, "The writing review returned an unreadable response."
+  );
+  return {
+    meaningPreservationScore: Math.max(0, Math.min(100, Number(result.meaningPreservationScore) || 0)),
+    writingQualityScore: Math.max(0, Math.min(100, Number(result.writingQualityScore) || 0)),
+    issues: Array.isArray(result.issues) ? result.issues.slice(0, 8) : [],
+    note: "AI-assisted editorial estimate only; factual accuracy and references still require human verification.",
+  };
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -184,14 +199,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(429).json({ error: "Too many requests. Please wait a few minutes and try again." });
   }
 
-  const { action, content, options = {} } = req.body || {};
-  if (!["humanize", "detect", "plagiarism"].includes(action || "")) {
+  const { action, content, comparisonContent, options = {} } = req.body || {};
+  if (!["humanize", "detect", "plagiarism", "review"].includes(action || "")) {
     return res.status(400).json({ error: "Invalid AI action." });
   }
   if (typeof content !== "string" || !content.trim()) {
     return res.status(400).json({ error: "Please provide text to process." });
   }
-  if (content.length > MAX_CONTENT_LENGTH) {
+  if (content.length > MAX_CONTENT_LENGTH || (typeof comparisonContent === "string" && comparisonContent.length > MAX_CONTENT_LENGTH)) {
     return res.status(413).json({ error: `Text is too long. Please limit input to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
   }
 
@@ -206,7 +221,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     let result: unknown;
     if (action === "humanize") result = await runHumanize(ai, content, options);
     else if (action === "detect") result = await runDetection(ai, content);
-    else result = await runPlagiarismCheck(ai, content);
+    else if (action === "plagiarism") result = await runPlagiarismCheck(ai, content);
+    else {
+      if (typeof comparisonContent !== "string" || !comparisonContent.trim()) return res.status(400).json({ error: "Both original and revised text are required for review." });
+      result = await runReview(ai, content, comparisonContent);
+    }
     return res.status(200).json({ result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown AI service error";

@@ -59,7 +59,7 @@ import {
   updateProfile,
   sendPasswordResetEmail
 } from './lib/firebase';
-import { humanizeContent, detectAI, checkPlagiarism, HumanizeOptions, AIDetectionResult, PlagiarismResult } from './services/geminiService';
+import { humanizeContent, detectAI, checkPlagiarism, reviewHumanizedText, HumanizeOptions, AIDetectionResult, PlagiarismResult, WritingReviewResult } from './services/geminiService';
 
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
@@ -436,6 +436,8 @@ export default function App() {
   const [isParsingFile, setIsParsingFile] = useState(false);
   const [detectionResult, setDetectionResult] = useState<AIDetectionResult | null>(null);
   const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);
+  const [writingReview, setWritingReview] = useState<WritingReviewResult | null>(null);
+  const [operationError, setOperationError] = useState('');
   const [activeTab, setActiveTab] = useState<'detection' | 'plagiarism'>('detection');
   const [history, setHistory] = useState<Transformation[]>([]);
   const [copied, setCopied] = useState(false);
@@ -494,6 +496,7 @@ export default function App() {
   const handleDetect = async () => {
     if (!input.trim() || isDetecting) return;
     setIsDetecting(true);
+    setOperationError('');
     setPlagiarismResult(null);
     addLog("ACTION: Initializing AI detection sequence...");
     try {
@@ -501,7 +504,9 @@ export default function App() {
       setDetectionResult(result);
       addLog(`SUCCESS: Detection complete. AI Score: ${result.aiPercentage}%`);
     } catch (error) {
-      addLog("ERROR: Detection sequence failed. Check network connection.");
+      const message = error instanceof Error ? error.message : String(error);
+      setOperationError(`AI detection failed: ${message}`);
+      addLog(`ERROR: Detection failed: ${message}`);
       console.error("Detection failed:", error);
     } finally {
       setIsDetecting(false);
@@ -511,6 +516,7 @@ export default function App() {
   const handleCheckPlagiarism = async () => {
     if (!input.trim() || isCheckingPlagiarism) return;
     setIsCheckingPlagiarism(true);
+    setOperationError('');
     setDetectionResult(null);
     addLog("ACTION: Initializing plagiarism scan...");
     try {
@@ -518,7 +524,9 @@ export default function App() {
       setPlagiarismResult(result);
       addLog(`SUCCESS: Plagiarism scan complete. Match: ${result.plagiarismPercentage}%`);
     } catch (error) {
-      addLog("ERROR: Plagiarism scan failed. Neural engine timeout.");
+      const message = error instanceof Error ? error.message : String(error);
+      setOperationError(`Plagiarism scan failed: ${message}`);
+      addLog(`ERROR: Plagiarism scan failed: ${message}`);
       console.error("Plagiarism check failed:", error);
     } finally {
       setIsCheckingPlagiarism(false);
@@ -556,6 +564,8 @@ export default function App() {
       setInput(text);
       setDetectionResult(null);
       setPlagiarismResult(null);
+      setWritingReview(null);
+      setOperationError("");
       addLog(`SUCCESS: File parsed. ${text.length} characters extracted.`);
     } catch (error) {
       addLog(`ERROR: Failed to parse file ${file.name}.`);
@@ -580,13 +590,22 @@ export default function App() {
     if (!input.trim() || isProcessing) return;
     
     setIsProcessing(true);
+    setOperationError("");
+    setWritingReview(null);
+    setDetectionResult(null);
     addLog(`ACTION: Humanization protocol started [Level: ${options.academicLevel}] [Epochs: ${options.trainingEpochs}]`);
     try {
       const result = await humanizeContent(input, options, (pass, total) => {
         addLog(`NEURAL: Executing Epoch Pass ${pass}/${total}... [Intensity: ${Math.round((pass/total)*100)}%]`);
       });
       setOutput(result);
-      addLog("SUCCESS: Text generated. Review the result for factual accuracy and citations.");
+      addLog("SUCCESS: Text generated. Running post-edit checks...");
+      const checks = await Promise.allSettled([detectAI(result), reviewHumanizedText(input, result)]);
+      if (checks[0].status === "fulfilled") setDetectionResult(checks[0].value);
+      else addLog("WARNING: Human-likelihood estimate could not be generated.");
+      if (checks[1].status === "fulfilled") setWritingReview(checks[1].value);
+      else addLog("WARNING: Meaning-preservation review could not be generated.");
+      addLog("SUCCESS: Post-edit checks finished. Review all facts and citations manually.");
       
       if (user) {
         await addDoc(collection(db, 'transformations'), {
@@ -601,6 +620,7 @@ export default function App() {
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
+      setOperationError(`Humanization failed: ${errorMessage}`);
       addLog(`ERROR: Humanization failed: ${errorMessage}`);
       console.error("Humanization failed:", error);
     } finally {
@@ -857,7 +877,7 @@ export default function App() {
                 {[
                   { label: "AI Content Score", val: detectionResult ? `${detectionResult.aiPercentage}%` : '--', icon: <Search />, color: "text-red-400" },
                   { label: "Plagiarism Match", val: plagiarismResult ? `${plagiarismResult.plagiarismPercentage}%` : '--', icon: <Globe />, color: "text-orange-400" },
-                  { label: "Human Probability", val: detectionResult ? `${detectionResult.humanPercentage}%` : (plagiarismResult ? `${plagiarismResult.uniquePercentage}%` : '--'), icon: <ShieldCheck />, color: "text-neon-green" },
+                  { label: "Human-likelihood estimate", val: detectionResult ? `${detectionResult.humanPercentage}%` : '--', icon: <ShieldCheck />, color: "text-neon-green" },
                 ].map((stat, i) => (
                   <div key={i} className="glass-panel p-6 flex items-center justify-between neon-border">
                     <div>
@@ -873,6 +893,8 @@ export default function App() {
             </div>
             <SystemLog logs={logs} />
           </div>
+
+          {operationError && <div role="alert" className="mb-6 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{operationError}</div>}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Input Panel */}
@@ -1008,6 +1030,7 @@ export default function App() {
                       </div>
                     </div>
                     
+                    <p className="text-[10px] text-slate-500 mb-4">{plagiarismResult.coverageNote || "Preliminary web-search estimate only; this is not a complete plagiarism database."}</p>
                     <div className="space-y-4">
                       {plagiarismResult.sources.map((source, i) => (
                         <div key={i} className="glass-panel p-4 border-white/5 hover:border-orange-400/30 transition-all">
@@ -1026,8 +1049,8 @@ export default function App() {
                       {plagiarismResult.sources.length === 0 && (
                         <div className="text-center py-12">
                           <ShieldCheck size={48} className="text-neon-green mx-auto mb-4 opacity-20" />
-                          <p className="text-sm font-black text-white uppercase tracking-widest">No Plagiarism Detected</p>
-                          <p className="text-[10px] text-slate-500 mt-2">Content appears to be 100% original.</p>
+                          <p className="text-sm font-black text-white uppercase tracking-widest">No Matching Sources Returned</p>
+                          <p className="text-[10px] text-slate-500 mt-2">This limited web scan cannot prove that the text is original.</p>
                         </div>
                       )}
                     </div>
@@ -1041,6 +1064,8 @@ export default function App() {
                       setInput(e.target.value);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
+                      setWritingReview(null);
+                      setOperationError("");
                     }}
                   />
                 )}
@@ -1149,12 +1174,12 @@ export default function App() {
               <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-between">
                 <div className="flex gap-8">
                   <div>
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Human Score</p>
-                    <p className="text-sm font-black text-neon-green">{output ? 'Not measured' : '--'}</p>
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Human-likelihood estimate</p>
+                    <p className="text-sm font-black text-neon-green">{detectionResult ? `${detectionResult.humanPercentage}%` : (output ? "Checking..." : "--")}</p>
                   </div>
                   <div>
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Accuracy</p>
-                    <p className="text-sm font-black text-neon-cyan">{output ? 'Not measured' : '--'}</p>
+                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Meaning preserved (AI estimate)</p>
+                    <p className="text-sm font-black text-neon-cyan">{writingReview ? `${writingReview.meaningPreservationScore}%` : (output ? "Checking..." : "--")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
