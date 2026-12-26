@@ -179,6 +179,29 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError('');
+    setMessage('');
+    try {
+      await signInWithGoogle();
+      onClose();
+    } catch (err: any) {
+      const code = err?.code || '';
+      const messages: Record<string, string> = {
+        'auth/unauthorized-domain': 'This website domain is not authorized in Firebase. Add scholar-humanize-ai.vercel.app under Firebase Authentication → Settings → Authorized domains.',
+        'auth/operation-not-allowed': 'Google sign-in is disabled. Enable the Google provider in Firebase Authentication → Sign-in method.',
+        'auth/popup-blocked': 'The Google sign-in popup was blocked. Allow popups for this website and try again.',
+        'auth/popup-closed-by-user': 'The Google sign-in window was closed before completing sign-in.',
+        'auth/cancelled-popup-request': 'Another sign-in popup is already open. Close it and try again.',
+        'auth/network-request-failed': 'A network error interrupted Google sign-in. Check your connection and try again.'
+      };
+      setError(messages[code] || ('Google sign-in failed (' + (code || 'unknown error') + '): ' + (err?.message || 'Please try again.')));
+      console.error('Google sign-in failed:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
   if (!isOpen) return null;
 
   return (
@@ -304,11 +327,13 @@ const AuthModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }
               <span className="bg-tech-deep px-4 text-slate-500 text-[10px] uppercase font-bold absolute tracking-widest">Protocol Bypass</span>
             </div>
             <button 
-              onClick={() => { signInWithGoogle(); onClose(); }}
-              className="w-full py-3 bg-white/5 border border-white/10 text-white font-bold rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-3 text-xs uppercase tracking-widest"
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="w-full py-3 bg-white/5 border border-white/10 text-white font-bold rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-3 text-xs uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Globe size={18} className="text-neon-cyan" />
-              Google Auth
+              {loading ? <Loader2 size={18} className="animate-spin" /> : <Globe size={18} className="text-neon-cyan" />}
+              {loading ? 'Connecting to Google...' : 'Continue with Google'}
             </button>
           </div>
 
