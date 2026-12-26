@@ -561,7 +561,7 @@ export default function App() {
         addLog(`NEURAL: Executing Epoch Pass ${pass}/${total}... [Intensity: ${Math.round((pass/total)*100)}%]`);
       });
       setOutput(result);
-      addLog("SUCCESS: Neural transformation complete. Output verified.");
+      addLog("SUCCESS: Text generated. Review the result for factual accuracy and citations.");
       
       if (user) {
         await addDoc(collection(db, 'transformations'), {
@@ -687,7 +687,7 @@ export default function App() {
                       { icon: <Globe size={20} />, title: "Global Plagiarism Scan", desc: "Cross-referencing billions of web pages for originality." },
                       { icon: <Layers size={20} />, title: "Semantic Restructuring", desc: "Re-mapping logical flow for human-like progression." },
                       { icon: <Terminal size={20} />, title: "Syntactic Variability", desc: "Injecting burstiness and perplexity into sentence structures." },
-                      { icon: <ShieldCheck size={20} />, title: "Academic Validation", desc: "Ensuring 100% compliance with IEEE and Journal standards." }
+                      { icon: <ShieldCheck size={20} />, title: "Academic Validation", desc: "Helps edit academic prose; authors must verify journal requirements." }
                     ].map((item, i) => (
                       <div key={i} className="flex gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-neon-cyan/20 transition-all group">
                         <div className="w-12 h-12 rounded-xl bg-neon-cyan/10 flex items-center justify-center text-neon-cyan group-hover:scale-110 transition-transform">
@@ -742,14 +742,14 @@ export default function App() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                  { icon: <Globe />, title: "Plagiarism Scan", desc: "Real-time global search to ensure 100% original content." },
-                  { icon: <Zap />, title: "Ultra-Fast", desc: "Sub-second transformation for large research papers." },
-                  { icon: <ShieldCheck />, title: "Undetectable", desc: "Passes all major AI detection systems with 0% score." },
+                  { icon: <Globe />, title: "Plagiarism Scan", desc: "Search-based similarity screening; results are estimates and coverage is incomplete." },
+                  { icon: <Zap />, title: "Ultra-Fast", desc: "Response time depends on passage length and AI service availability." },
+                  { icon: <ShieldCheck />, title: "Undetectable", desc: "No AI-detection outcome is guaranteed; review all generated text." },
                   { icon: <Globe />, title: "Global Standards", desc: "Optimized for international academic journals." },
                   { icon: <Code />, title: "API Access", desc: "Integrate our engine into your research workflow." },
-                  { icon: <Database />, title: "Secure History", desc: "Encrypted storage for all your transformations." },
-                  { icon: <Activity />, title: "Live Metrics", desc: "Real-time analysis of humanization quality." },
-                  { icon: <Cpu />, title: "Neural Engine", desc: "Proprietary LLM fine-tuned for academic prose." },
+                  { icon: <Database />, title: "Secure History", desc: "Cloud-saved history for signed-in accounts." },
+                  { icon: <Activity />, title: "Live Metrics", desc: "Sentence-level estimates with uncertainty." },
+                  { icon: <Cpu />, title: "Neural Engine", desc: "Gemini-powered academic writing tools." },
                   { icon: <Terminal />, title: "CLI Support", desc: "For power users and automated pipelines." }
                 ].map((feature, i) => (
                   <motion.div 
@@ -1125,11 +1125,11 @@ export default function App() {
                 <div className="flex gap-8">
                   <div>
                     <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Human Score</p>
-                    <p className="text-sm font-black text-neon-green">{output ? '100%' : '--'}</p>
+                    <p className="text-sm font-black text-neon-green">{output ? 'Not measured' : '--'}</p>
                   </div>
                   <div>
                     <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Accuracy</p>
-                    <p className="text-sm font-black text-neon-cyan">{output ? '100%' : '--'}</p>
+                    <p className="text-sm font-black text-neon-cyan">{output ? 'Not measured' : '--'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
@@ -1257,20 +1257,20 @@ export default function App() {
               
               <div className="space-y-8">
                 {[
-                  { label: "Humanization Accuracy", val: 100, color: "bg-neon-cyan" },
-                  { label: "Detection Bypass Rate", val: 100, color: "bg-neon-green" },
-                  { label: "Processing Speed", val: 98, color: "bg-neon-blue" },
-                  { label: "Academic Integrity", val: 100, color: "bg-white" }
+                  { label: "Humanization Accuracy", val: null, color: "bg-neon-cyan" },
+                  { label: "Detection Bypass Rate", val: null, color: "bg-neon-green" },
+                  { label: "Processing Speed", val: null, color: "bg-neon-blue" },
+                  { label: "Academic Integrity", val: null, color: "bg-white" }
                 ].map((metric, i) => (
                   <div key={i}>
                     <div className="flex justify-between mb-2">
                       <span className="text-[10px] font-black text-white uppercase tracking-widest">{metric.label}</span>
-                      <span className="text-[10px] font-mono text-neon-cyan">{metric.val}%</span>
+                      <span className="text-[10px] font-mono text-neon-cyan">{metric.val === null ? "Not measured" : `${metric.val}%`}</span>
                     </div>
                     <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                       <motion.div 
                         initial={{ width: 0 }}
-                        whileInView={{ width: `${metric.val}%` }}
+                        whileInView={{ width: `${metric.val === null ? "Not measured" : `${metric.val}%`}` }}
                         transition={{ duration: 1.5, delay: i * 0.2 }}
                         className={`h-full ${metric.color} shadow-[0_0_10px_rgba(255,255,255,0.2)]`}
                       ></motion.div>
@@ -1282,17 +1282,17 @@ export default function App() {
 
             <div>
               <h2 className="text-xs font-black text-neon-cyan uppercase tracking-[0.4em] mb-4">Benchmark Results</h2>
-              <h3 className="text-4xl font-bold text-white mb-8 tracking-tight">Unrivaled Accuracy</h3>
+              <h3 className="text-4xl font-bold text-white mb-8 tracking-tight">Measured, Not Assumed</h3>
               <p className="text-slate-400 mb-8 leading-relaxed">
-                Our engine consistently outperforms competitors in blind academic reviews. In a recent study, 98% of PhD-level reviewers could not distinguish ScholarHumanize output from original human-written research.
+                AI-writing detectors and similarity checks are imperfect estimates, not proof of authorship or originality. Review every generated passage, verify all citations and facts, and follow your institution’s academic-integrity rules.
               </p>
               <div className="grid grid-cols-2 gap-6">
                 <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
-                  <p className="text-3xl font-black text-white mb-1">0%</p>
+                  <p className="text-3xl font-black text-white mb-1">Not measured</p>
                   <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">AI Detection Rate</p>
                 </div>
                 <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
-                  <p className="text-3xl font-black text-white mb-1">&lt;2s</p>
+                  <p className="text-3xl font-black text-white mb-1">Variable</p>
                   <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Avg. Latency</p>
                 </div>
               </div>
