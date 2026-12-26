@@ -19,20 +19,12 @@ export interface PlagiarismResult {
   coverageNote?: string;
 }
 
-export interface WritingReviewResult {
-  meaningPreservationScore: number;
-  writingQualityScore: number;
-  issues: string[];
-  note: string;
-}
-
-type ApiAction = 'humanize' | 'detect' | 'plagiarism' | 'review';
+type ApiAction = 'humanize' | 'detect' | 'plagiarism';
 
 async function callGemini<T>(
   action: ApiAction,
   content: string,
   options?: HumanizeOptions,
-  comparisonContent?: string,
 ): Promise<T> {
   if (!content.trim()) {
     throw new Error('Please enter some text before starting this operation.');
@@ -44,7 +36,7 @@ async function callGemini<T>(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ action, content, options, comparisonContent }),
+      body: JSON.stringify({ action, content, options }),
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'Network error';
@@ -80,8 +72,4 @@ export function detectAI(content: string): Promise<AIDetectionResult> {
 
 export function checkPlagiarism(content: string): Promise<PlagiarismResult> {
   return callGemini<PlagiarismResult>('plagiarism', content);
-}
-
-export function reviewHumanizedText(original: string, revised: string): Promise<WritingReviewResult> {
-  return callGemini<WritingReviewResult>('review', original, undefined, revised);
 }

@@ -1,9 +1,8 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 type RequestBody = {
-  action?: "humanize" | "detect" | "plagiarism" | "review";
+  action?: "humanize" | "detect" | "plagiarism";
   content?: string;
-  comparisonContent?: string;
   options?: {
     academicLevel?: "Undergraduate" | "Graduate" | "PhD" | "IEEE/Journal";
     tone?: "Formal" | "Analytical" | "Persuasive";
@@ -155,35 +154,6 @@ async function runPlagiarismCheck(ai: GoogleGenAI, content: string) {
 }
 
  
-async function runReview(ai: GoogleGenAI, original: string, revised: string) {
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: `ORIGINAL TEXT:\n${original}\n\nREVISED TEXT:\n${revised}`,
-    config: {
-      systemInstruction: "Compare the original and revised academic text. Estimate meaning preservation and writing quality; check whether claims, qualifications, technical terms, and citations were retained. Do not claim to verify external facts or citation validity. Return JSON with meaningPreservationScore (0-100), writingQualityScore (0-100), and issues (array of concise strings). These are AI editorial estimates, not objective accuracy measurements.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          meaningPreservationScore: { type: Type.NUMBER },
-          writingQualityScore: { type: Type.NUMBER },
-          issues: { type: Type.ARRAY, items: { type: Type.STRING } },
-        },
-        required: ["meaningPreservationScore", "writingQualityScore", "issues"],
-      },
-      temperature: 0.1,
-    },
-  });
-  const result = parseModelJson<{ meaningPreservationScore: number; writingQualityScore: number; issues: string[] }>(
-    response.text, "The writing review returned an unreadable response."
-  );
-  return {
-    meaningPreservationScore: Math.max(0, Math.min(100, Number(result.meaningPreservationScore) || 0)),
-    writingQualityScore: Math.max(0, Math.min(100, Number(result.writingQualityScore) || 0)),
-    issues: Array.isArray(result.issues) ? result.issues.slice(0, 8) : [],
-    note: "AI-assisted editorial estimate only; factual accuracy and references still require human verification.",
-  };
-}
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -199,14 +169,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(429).json({ error: "Too many requests. Please wait a few minutes and try again." });
   }
 
-  const { action, content, comparisonContent, options = {} } = req.body || {};
-  if (!["humanize", "detect", "plagiarism", "review"].includes(action || "")) {
+  const { action, content, options = {} } = req.body || {};
+  if (!["humanize", "detect", "plagiarism"].includes(action || "")) {
     return res.status(400).json({ error: "Invalid AI action." });
   }
   if (typeof content !== "string" || !content.trim()) {
     return res.status(400).json({ error: "Please provide text to process." });
   }
-  if (content.length > MAX_CONTENT_LENGTH || (typeof comparisonContent === "string" && comparisonContent.length > MAX_CONTENT_LENGTH)) {
+  if (content.length > MAX_CONTENT_LENGTH) {
     return res.status(413).json({ error: `Text is too long. Please limit input to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
   }
 
@@ -222,10 +192,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (action === "humanize") result = await runHumanize(ai, content, options);
     else if (action === "detect") result = await runDetection(ai, content);
     else if (action === "plagiarism") result = await runPlagiarismCheck(ai, content);
-    else {
-      if (typeof comparisonContent !== "string" || !comparisonContent.trim()) return res.status(400).json({ error: "Both original and revised text are required for review." });
-      result = await runReview(ai, content, comparisonContent);
-    }
     return res.status(200).json({ result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown AI service error";

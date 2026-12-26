@@ -59,7 +59,7 @@ import {
   updateProfile,
   sendPasswordResetEmail
 } from './lib/firebase';
-import { humanizeContent, detectAI, checkPlagiarism, reviewHumanizedText, HumanizeOptions, AIDetectionResult, PlagiarismResult, WritingReviewResult } from './services/geminiService';
+import { humanizeContent, detectAI, checkPlagiarism, HumanizeOptions, AIDetectionResult, PlagiarismResult } from './services/geminiService';
 
 // Set up PDF.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
@@ -436,7 +436,6 @@ export default function App() {
   const [isParsingFile, setIsParsingFile] = useState(false);
   const [detectionResult, setDetectionResult] = useState<AIDetectionResult | null>(null);
   const [plagiarismResult, setPlagiarismResult] = useState<PlagiarismResult | null>(null);
-  const [writingReview, setWritingReview] = useState<WritingReviewResult | null>(null);
   const [operationError, setOperationError] = useState('');
   const [activeTab, setActiveTab] = useState<'detection' | 'plagiarism'>('detection');
   const [history, setHistory] = useState<Transformation[]>([]);
@@ -564,8 +563,7 @@ export default function App() {
       setInput(text);
       setDetectionResult(null);
       setPlagiarismResult(null);
-      setWritingReview(null);
-      setOperationError("");
+        setOperationError("");
       addLog(`SUCCESS: File parsed. ${text.length} characters extracted.`);
     } catch (error) {
       addLog(`ERROR: Failed to parse file ${file.name}.`);
@@ -591,7 +589,6 @@ export default function App() {
     
     setIsProcessing(true);
     setOperationError("");
-    setWritingReview(null);
     setDetectionResult(null);
     addLog(`ACTION: Humanization protocol started [Level: ${options.academicLevel}] [Epochs: ${options.trainingEpochs}]`);
     try {
@@ -599,13 +596,7 @@ export default function App() {
         addLog(`NEURAL: Executing Epoch Pass ${pass}/${total}... [Intensity: ${Math.round((pass/total)*100)}%]`);
       });
       setOutput(result);
-      addLog("SUCCESS: Text generated. Running post-edit checks...");
-      const checks = await Promise.allSettled([detectAI(result), reviewHumanizedText(input, result)]);
-      if (checks[0].status === "fulfilled") setDetectionResult(checks[0].value);
-      else addLog("WARNING: Human-likelihood estimate could not be generated.");
-      if (checks[1].status === "fulfilled") setWritingReview(checks[1].value);
-      else addLog("WARNING: Meaning-preservation review could not be generated.");
-      addLog("SUCCESS: Post-edit checks finished. Review all facts and citations manually.");
+      addLog("SUCCESS: Text generated.");
       
       if (user) {
         await addDoc(collection(db, 'transformations'), {
@@ -877,7 +868,6 @@ export default function App() {
                 {[
                   { label: "AI Content Score", val: detectionResult ? `${detectionResult.aiPercentage}%` : '--', icon: <Search />, color: "text-red-400" },
                   { label: "Plagiarism Match", val: plagiarismResult ? `${plagiarismResult.plagiarismPercentage}%` : '--', icon: <Globe />, color: "text-orange-400" },
-                  { label: "Human-likelihood estimate", val: detectionResult ? `${detectionResult.humanPercentage}%` : '--', icon: <ShieldCheck />, color: "text-neon-green" },
                 ].map((stat, i) => (
                   <div key={i} className="glass-panel p-6 flex items-center justify-between neon-border">
                     <div>
@@ -1064,8 +1054,7 @@ export default function App() {
                       setInput(e.target.value);
                       setDetectionResult(null);
                       setPlagiarismResult(null);
-                      setWritingReview(null);
-                      setOperationError("");
+                                     setOperationError("");
                     }}
                   />
                 )}
@@ -1171,20 +1160,10 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-between">
-                <div className="flex gap-8">
-                  <div>
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Human-likelihood estimate</p>
-                    <p className="text-sm font-black text-neon-green">{detectionResult ? `${detectionResult.humanPercentage}%` : (output ? "Checking..." : "--")}</p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1">Meaning preserved (AI estimate)</p>
-                    <p className="text-sm font-black text-neon-cyan">{writingReview ? `${writingReview.meaningPreservationScore}%` : (output ? "Checking..." : "--")}</p>
-                  </div>
-                </div>
+              <div className="p-6 border-t border-white/10 bg-white/5 flex items-center justify-end">
                 <div className="flex items-center gap-2 text-[9px] font-black text-slate-500 uppercase tracking-widest">
                   <AlertCircle size={12} />
-                  Journal Ready
+                  Review facts and citations before use
                 </div>
               </div>
             </div>
