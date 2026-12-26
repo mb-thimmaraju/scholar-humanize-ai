@@ -575,7 +575,8 @@ export default function App() {
         addLog("INFO: Transformation archived to secure database.");
       }
     } catch (error) {
-      addLog("ERROR: Humanization protocol aborted. Neural engine timeout.");
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      addLog(`ERROR: Humanization failed: ${errorMessage}`);
       console.error("Humanization failed:", error);
     } finally {
       setIsProcessing(false);

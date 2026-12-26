@@ -144,7 +144,13 @@ export async function humanizeContent(
   options: HumanizeOptions, 
   onProgress?: (pass: number, total: number) => void
 ) {
-  const model = "gemini-3.1-pro-preview";
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("Gemini API key is missing. Add GEMINI_API_KEY to your environment and restart the app.");
+  }
+
+  // Use the Flash model already used by this app's detection and plagiarism features.
+  // It is a faster first-pass choice for interactive humanization requests.
+  const model = "gemini-3-flash-preview";
   const epochs = options.trainingEpochs || 1;
   
   // Base instruction set
@@ -179,24 +185,35 @@ export async function humanizeContent(
 
   let currentContent = content;
 
-  // Simulate "Epochs" by performing multiple refinement passes
-  // We scale the number of passes based on epochs, up to a reasonable limit for API latency
-  const actualPasses = Math.min(Math.max(Math.ceil(epochs / 3), 1), 5); 
+  // Keep the interactive request to one reliable pass. The previous implementation
+  // made up to five sequential model calls, multiplying latency and timeout risk.
+  // trainingEpochs remains accepted for backward compatibility with existing UI settings.
+  const actualPasses = 1;
   
   for (let i = 0; i < actualPasses; i++) {
     if (onProgress) onProgress(i + 1, actualPasses);
     
-    const response = await ai.models.generateContent({
-      model,
-      contents: currentContent,
-      config: {
-        systemInstruction: getSystemInstruction(i > 0, i + 1),
-        temperature: 1.0 + (i * 0.08), // Increase temperature each pass for more "human" variance
-        topP: 0.99,
-        topK: 60 + (i * 10),
-      },
-    });
-    currentContent = response.text || currentContent;
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: currentContent,
+        config: {
+          systemInstruction: getSystemInstruction(false, i + 1),
+          temperature: 1.0,
+          topP: 0.95,
+          topK: 60,
+        },
+      });
+
+      const generatedText = response.text?.trim();
+      if (!generatedText) {
+        throw new Error("Gemini returned an empty response. Please try again with a shorter passage.");
+      }
+      currentContent = generatedText;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`Gemini humanization request failed: ${detail}`);
+    }
   }
 
   return currentContent;
