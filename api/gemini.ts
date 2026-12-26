@@ -206,7 +206,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (typeof content !== "string" || !content.trim()) {
     return res.status(400).json({ error: "Please provide text to process." });
   }
-  if (content.length > MAX_CONTENT_LENGTH) {
+  if (content.length > MAX_CONTENT_LENGTH || (typeof comparisonContent === "string" && comparisonContent.length > MAX_CONTENT_LENGTH)) {
     return res.status(413).json({ error: `Text is too long. Please limit input to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
   }
 
