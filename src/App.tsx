@@ -589,7 +589,6 @@ export default function App() {
     
     setIsProcessing(true);
     setOperationError("");
-    setWritingReview(null);
     setDetectionResult(null);
     addLog(`ACTION: Humanization protocol started [Level: ${options.academicLevel}] [Epochs: ${options.trainingEpochs}]`);
     try {
