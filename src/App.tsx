@@ -572,8 +572,7 @@ export default function App() {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
           const strings = content.items.map((item: any) => item.str);
-          fullText += strings.join(' ') + '
-';
+          fullText += strings.join(' ') + '\n';
         }
         text = fullText;
       } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
