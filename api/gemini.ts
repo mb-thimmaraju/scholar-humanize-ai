@@ -1,8 +1,9 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 type RequestBody = {
-  action?: "humanize" | "detect" | "plagiarism";
+  action?: "humanize" | "detect" | "plagiarism" | "accuracy";
   content?: string;
+  comparisonContent?: string;
   options?: {
     academicLevel?: "Undergraduate" | "Graduate" | "PhD" | "IEEE/Journal";
     tone?: "Formal" | "Analytical" | "Persuasive";
@@ -155,6 +156,67 @@ async function runPlagiarismCheck(ai: GoogleGenAI, content: string) {
 
  
 
+async function runAccuracyCheck(ai: GoogleGenAI, original: string, revised: string) {
+  const response = await ai.models.generateContent({
+    model: MODEL,
+    contents: `Compare the ORIGINAL text with the REVISED text. Evaluate how faithfully the revised text preserves the original information. Do not reward fluent writing if meaning or details have changed.
+
+ORIGINAL:
+${original}
+
+REVISED:
+${revised}`,
+    config: {
+      systemInstruction: `
+        You are a strict academic text-fidelity reviewer. Assess only what can be judged by comparing these two passages.
+        Score 0-100 based on meaning preservation, retention of key details, and absence of unsupported additions or contradictions.
+        Use lower scores when important details are missing, changed, contradicted, or invented. Use high scores only when the revised text faithfully preserves the original. Do not default to or force any score range. Do not assume 90+.
+        This is NOT external fact-checking: you cannot verify whether claims in either passage are true in the real world. Do not score citation validity or factual truth without sources.
+        Provide a concise summary and concrete lists of omissions, additions, and meaning changes. If none are found, return empty arrays.
+        Return only valid JSON matching the supplied schema. Scores must be integers from 0 to 100.
+      `,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          score: { type: Type.INTEGER },
+          meaningPreservationScore: { type: Type.INTEGER },
+          detailRetentionScore: { type: Type.INTEGER },
+          summary: { type: Type.STRING },
+          omissions: { type: Type.ARRAY, items: { type: Type.STRING } },
+          additions: { type: Type.ARRAY, items: { type: Type.STRING } },
+          meaningChanges: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ["score", "meaningPreservationScore", "detailRetentionScore", "summary", "omissions", "additions", "meaningChanges"],
+      },
+      temperature: 0.1,
+    },
+  });
+
+  const result = parseModelJson<{
+    score: number;
+    meaningPreservationScore: number;
+    detailRetentionScore: number;
+    summary: string;
+    omissions: string[];
+    additions: string[];
+    meaningChanges: string[];
+  }>(response.text, "The accuracy review returned an unreadable response.");
+
+  const clampScore = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 0;
+  return {
+    ...result,
+    score: clampScore(result.score),
+    meaningPreservationScore: clampScore(result.meaningPreservationScore),
+    detailRetentionScore: clampScore(result.detailRetentionScore),
+    summary: String(result.summary || "Review completed."),
+    omissions: Array.isArray(result.omissions) ? result.omissions.slice(0, 10) : [],
+    additions: Array.isArray(result.additions) ? result.additions.slice(0, 10) : [],
+    meaningChanges: Array.isArray(result.meaningChanges) ? result.meaningChanges.slice(0, 10) : [],
+    note: "AI estimate of text fidelity only. It does not verify real-world facts, sources, or citations.",
+  };
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -169,8 +231,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(429).json({ error: "Too many requests. Please wait a few minutes and try again." });
   }
 
-  const { action, content, options = {} } = req.body || {};
-  if (!["humanize", "detect", "plagiarism"].includes(action || "")) {
+  const { action, content, comparisonContent, options = {} } = req.body || {};
+  if (!["humanize", "detect", "plagiarism", "accuracy"].includes(action || "")) {
     return res.status(400).json({ error: "Invalid AI action." });
   }
   if (typeof content !== "string" || !content.trim()) {
@@ -178,6 +240,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
   if (content.length > MAX_CONTENT_LENGTH) {
     return res.status(413).json({ error: `Text is too long. Please limit input to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
+  }
+
+  if (action === "accuracy" && (typeof comparisonContent !== "string" || !comparisonContent.trim())) {
+    return res.status(400).json({ error: "Please provide both the original and revised text for an accuracy check." });
+  }
+  if (action === "accuracy" && comparisonContent!.length > MAX_CONTENT_LENGTH) {
+    return res.status(413).json({ error: `Revised text is too long. Please limit it to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -192,6 +261,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (action === "humanize") result = await runHumanize(ai, content, options);
     else if (action === "detect") result = await runDetection(ai, content);
     else if (action === "plagiarism") result = await runPlagiarismCheck(ai, content);
+    else if (action === "accuracy") result = await runAccuracyCheck(ai, content, comparisonContent!);
     return res.status(200).json({ result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown AI service error";
