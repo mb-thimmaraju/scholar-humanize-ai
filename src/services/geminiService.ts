@@ -12,6 +12,17 @@ export interface AIDetectionResult {
   segments: { text: string; isAI: boolean; probability: number }[];
 }
 
+export interface AccuracyResult {
+  score: number;
+  meaningPreservationScore: number;
+  detailRetentionScore: number;
+  summary: string;
+  omissions: string[];
+  additions: string[];
+  meaningChanges: string[];
+  note: string;
+}
+
 export interface PlagiarismResult {
   plagiarismPercentage: number;
   uniquePercentage: number;
@@ -19,12 +30,13 @@ export interface PlagiarismResult {
   coverageNote?: string;
 }
 
-type ApiAction = 'humanize' | 'detect' | 'plagiarism';
+type ApiAction = 'humanize' | 'detect' | 'plagiarism' | 'accuracy';
 
 async function callGemini<T>(
   action: ApiAction,
   content: string,
   options?: HumanizeOptions,
+  comparisonContent?: string,
 ): Promise<T> {
   if (!content.trim()) {
     throw new Error('Please enter some text before starting this operation.');
@@ -36,7 +48,7 @@ async function callGemini<T>(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ action, content, options }),
+      body: JSON.stringify({ action, content, options, comparisonContent }),
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'Network error';
@@ -72,4 +84,12 @@ export function detectAI(content: string): Promise<AIDetectionResult> {
 
 export function checkPlagiarism(content: string): Promise<PlagiarismResult> {
   return callGemini<PlagiarismResult>('plagiarism', content);
+}
+
+
+export function checkAccuracy(original: string, revised: string): Promise<AccuracyResult> {
+  if (!original.trim() || !revised.trim()) {
+    throw new Error('Both the original and revised text are required for an accuracy check.');
+  }
+  return callGemini<AccuracyResult>('accuracy', original, undefined, revised);
 }
