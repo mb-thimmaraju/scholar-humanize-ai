@@ -247,7 +247,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
   if (action === "accuracy" && comparisonContent!.length > MAX_CONTENT_LENGTH) {
     return res.status(413).json({ error: `Revised text is too long. Please limit it to ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
-  }\n
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.error("GEMINI_API_KEY is not configured for the server function.");
