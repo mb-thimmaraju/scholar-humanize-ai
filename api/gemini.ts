@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 type RequestBody = {
-  action?: "humanize" | "detect" | "plagiarism";
+  action?: "humanize" | "detect" | "plagiarism" | "review";
   content?: string;
   options?: {
     academicLevel?: "Undergraduate" | "Graduate" | "PhD" | "IEEE/Journal";
