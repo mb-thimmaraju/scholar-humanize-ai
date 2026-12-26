@@ -138,36 +138,19 @@ async function runPlagiarismCheck(ai: GoogleGenAI, content: string) {
         Return plagiarismPercentage, uniquePercentage, and sources containing url, title, snippet, and matchPercentage. Return only valid JSON matching the schema.
       `,
       tools: [{ googleSearch: {} }],
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          plagiarismPercentage: { type: Type.NUMBER },
-          uniquePercentage: { type: Type.NUMBER },
-          sources: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                url: { type: Type.STRING },
-                title: { type: Type.STRING },
-                snippet: { type: Type.STRING },
-                matchPercentage: { type: Type.NUMBER },
-              },
-              required: ["url", "title", "snippet", "matchPercentage"],
-            },
-          },
-        },
-        required: ["plagiarismPercentage", "uniquePercentage", "sources"],
-      },
+      temperature: 0.1,
     },
   });
 
+  const raw = response.text || "";
+  const first = raw.indexOf("{");
+  const last = raw.lastIndexOf("}");
+  const json = first >= 0 && last > first ? raw.slice(first, last + 1) : "";
   return parseModelJson<{
     plagiarismPercentage: number;
     uniquePercentage: number;
     sources: { url: string; title: string; snippet: string; matchPercentage: number }[];
-  }>(response.text, "The plagiarism screening service returned an empty response.");
+  }>(json, "The plagiarism screening service returned an unreadable response.");
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
