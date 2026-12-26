@@ -1270,7 +1270,7 @@ export default function App() {
                     <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                       <motion.div 
                         initial={{ width: 0 }}
-                        whileInView={{ width: `${metric.val === null ? "Not measured" : `${metric.val}%`}` }}
+                        whileInView={{ width: `${metric.val ?? 0}%` }}
                         transition={{ duration: 1.5, delay: i * 0.2 }}
                         className={`h-full ${metric.color} shadow-[0_0_10px_rgba(255,255,255,0.2)]`}
                       ></motion.div>
